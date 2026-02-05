@@ -1,16 +1,11 @@
 # Copyright 2023 ros2_control Development Team
+# Copyright 2025 ResQ Bots
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
 #     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
 
 import os
 import yaml
@@ -28,16 +23,14 @@ from moveit_configs_utils import MoveItConfigsBuilder
 def load_yaml(package_name, file_path):
     package_path = get_package_share_directory(package_name)
     absolute_file_path = os.path.join(package_path, file_path)
-
     try:
         with open(absolute_file_path, "r") as file:
             return yaml.safe_load(file)
-    except EnvironmentError:  # parent of IOError, OSError *and* WindowsError where available
+    except EnvironmentError:
         return None
 
 
 def generate_launch_description():
-    # Declare arguments
     declared_arguments = []
     declared_arguments.append(
         DeclareLaunchArgument(
@@ -64,12 +57,13 @@ def generate_launch_description():
 
     robot_controllers = PathJoinSubstitution([
         FindPackageShare("lotti_control"), "config", "Lotti_controllers.yaml"]
-    ) 
+    )
 
     rviz_config_file = PathJoinSubstitution([
         FindPackageShare("lotti_control"), "config", "view_lotti.rviz"]
     )
 
+    # === ros2_control stack ===
     controller_manager = Node(
         package="controller_manager",
         executable="ros2_control_node",
@@ -77,7 +71,7 @@ def generate_launch_description():
         remappings=[("~/robot_description", "/robot_description"),],
         output="both",
     )
-    
+
     robot_state_pub_node = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
@@ -119,7 +113,7 @@ def generate_launch_description():
         arguments=["flipper_controller", "-c", "/controller_manager"],
     )
 
-    # Delay rviz start after `joint_state_broadcaster`
+    # Delay rviz start after joint_state_broadcaster
     delay_rviz_after_joint_state_broadcaster_spawner = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
@@ -127,8 +121,6 @@ def generate_launch_description():
         )
     )
 
-    # Delay start of joint_state_broadcaster after `robot_controller`
-    # TODO(anyone): This is a workaround for flaky tests. Remove when fixed.
     delay_joint_state_broadcaster_after_robot_controller_spawner = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=arm_controller_spawner,
@@ -150,7 +142,7 @@ def generate_launch_description():
         )
     )
 
-    # Get parameters for the Servo node
+    # === MoveIt Servo ===
     servo_yaml = load_yaml("lotti_control", "config/lotti_servo_config.yaml")
     servo_params = {"moveit_servo": servo_yaml}
 
@@ -179,8 +171,8 @@ def generate_launch_description():
         )
     )
 
+    # === Teleop ===
     teleop_package = get_package_share_directory('lotti_teleop')
-
     teleop_node = IncludeLaunchDescription(
         os.path.join(teleop_package, 'launch', 'teleop_launch.py'),
     )
@@ -190,24 +182,70 @@ def generate_launch_description():
             target_action=joint_state_broadcaster_spawner,
             on_exit=[teleop_node],
         )
-    ) 
+    )
 
     joy_node = Node(
         package='joy',
         executable='joy_node',
     )
 
+    # === Cameras (from original robot.launch.py) ===
+    # Front camera
+    cam_front = Node(
+        package='usb_cam',
+        executable='usb_cam_node_exe',
+        name='cam_front',
+        parameters=[{
+            'video_device': '/dev/video0',
+            'image_width': 640,
+            'image_height': 480,
+            'framerate': 15.0,
+            'pixel_format': 'yuyv2rgb',
+        }],
+        remappings=[
+            ('image_raw', '/cam_front/image_raw'),
+        ],
+    )
+
+    # Rear camera
+    cam_rear = Node(
+        package='usb_cam',
+        executable='usb_cam_node_exe',
+        name='cam_rear',
+        parameters=[{
+            'video_device': '/dev/video2',
+            'image_width': 640,
+            'image_height': 480,
+            'framerate': 15.0,
+            'pixel_format': 'yuyv2rgb',
+        }],
+        remappings=[
+            ('image_raw', '/cam_rear/image_raw'),
+        ],
+    )
+
+    # Web video server for HTTP streaming
+    web_video_server = Node(
+        package='web_video_server',
+        executable='web_video_server',
+        name='web_video_server',
+    )
+
+    # === All nodes to launch ===
     nodes = [
         controller_manager,
-        #robot_state_pub_node,
-        #arm_controller_spawner,
-        #delay_chain_controller_spawner,
-        #delay_flipper_controller_spawner,
-        #delay_rviz_after_joint_state_broadcaster_spawner,
-        #delay_joint_state_broadcaster_after_robot_controller_spawner,
-        #delay_servo_node,
-        #joy_node,
-        #delay_teleop,
+        robot_state_pub_node,
+        arm_controller_spawner,
+        delay_chain_controller_spawner,
+        delay_flipper_controller_spawner,
+        delay_rviz_after_joint_state_broadcaster_spawner,
+        delay_joint_state_broadcaster_after_robot_controller_spawner,
+        delay_servo_node,
+        joy_node,
+        delay_teleop,
+        cam_front,
+        cam_rear,
+        web_video_server,
     ]
 
     return LaunchDescription(declared_arguments + nodes)

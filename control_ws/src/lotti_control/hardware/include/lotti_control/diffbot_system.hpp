@@ -1,16 +1,5 @@
 // Copyright 2021 ros2_control Development Team
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// Copyright 2025 ResQ Bots -- Unitree GO motor integration
 
 #ifndef LOTTI_CONTROL__DIFFBOT_SYSTEM_HPP_
 #define LOTTI_CONTROL__DIFFBOT_SYSTEM_HPP_
@@ -30,62 +19,64 @@
 #include "rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 #include "lotti_control/wheel.hpp"
+#include "lotti_control/unitree_motor_comms.hpp"
 #include "lotti_control/visibility_control.h"
 
-namespace diffdrive_lotti{
-  class DiffDriveLotti : public hardware_interface::SystemInterface{
+namespace diffdrive_lotti {
 
-    struct Config{
-      std::string left_wheel_name = "";
-      std::string right_wheel_name = "";
-      int enc_counts_per_rev = 0;
-    };
+class DiffDriveLotti : public hardware_interface::SystemInterface {
 
-
-    public:
-      RCLCPP_SHARED_PTR_DEFINITIONS(DiffDriveLotti);
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      hardware_interface::CallbackReturn on_init(
-        const hardware_interface::HardwareInfo & info) override;
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      std::vector<hardware_interface::StateInterface> export_state_interfaces() override;
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      std::vector<hardware_interface::CommandInterface> export_command_interfaces() override;
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      hardware_interface::CallbackReturn on_configure(
-        const rclcpp_lifecycle::State & previous_state) override;
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      hardware_interface::CallbackReturn on_cleanup(
-        const rclcpp_lifecycle::State & previous_state) override;
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      hardware_interface::CallbackReturn on_activate(
-        const rclcpp_lifecycle::State & previous_state) override;
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      hardware_interface::CallbackReturn on_deactivate(
-        const rclcpp_lifecycle::State & previous_state) override;
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      hardware_interface::return_type read(
-        const rclcpp::Time & time, const rclcpp::Duration & period) override;
-
-      DIFFDRIVE_LOTTI_PUBLIC
-      hardware_interface::return_type write(
-        const rclcpp::Time & time, const rclcpp::Duration & period) override;
-
-    private:
-
-      Config cfg_;
-      Wheel wheel_l_;
-      Wheel wheel_r_;
+  struct Config {
+    std::string left_wheel_name = "";
+    std::string right_wheel_name = "";
+    std::string device = "";  // RS-485 device path for Unitree motors
+    int enc_counts_per_rev = 0;
   };
 
-}  // namespace diffdrive_arduino
+public:
+  RCLCPP_SHARED_PTR_DEFINITIONS(DiffDriveLotti);
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  hardware_interface::CallbackReturn on_init(
+    const hardware_interface::HardwareInfo & info) override;
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  std::vector<hardware_interface::StateInterface> export_state_interfaces() override;
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  std::vector<hardware_interface::CommandInterface> export_command_interfaces() override;
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  hardware_interface::CallbackReturn on_configure(
+    const rclcpp_lifecycle::State & previous_state) override;
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  hardware_interface::CallbackReturn on_cleanup(
+    const rclcpp_lifecycle::State & previous_state) override;
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  hardware_interface::CallbackReturn on_activate(
+    const rclcpp_lifecycle::State & previous_state) override;
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  hardware_interface::CallbackReturn on_deactivate(
+    const rclcpp_lifecycle::State & previous_state) override;
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  hardware_interface::return_type read(
+    const rclcpp::Time & time, const rclcpp::Duration & period) override;
+
+  DIFFDRIVE_LOTTI_PUBLIC
+  hardware_interface::return_type write(
+    const rclcpp::Time & time, const rclcpp::Duration & period) override;
+
+private:
+  Config cfg_;
+  Wheel wheel_l_;
+  Wheel wheel_r_;
+  unitree_motor::UnitreeMotorBus motor_bus_;
+};
+
+}  // namespace diffdrive_lotti
 
 #endif  // LOTTI_CONTROL__DIFFBOT_SYSTEM_HPP_

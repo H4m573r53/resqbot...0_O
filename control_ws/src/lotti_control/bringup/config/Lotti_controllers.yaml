@@ -3,7 +3,7 @@ controller_manager:
     update_rate: 100 #Hz
 
     joint_state_broadcaster:
-      type: joint_state_broadcaster/JointStateBroadcaster 
+      type: joint_state_broadcaster/JointStateBroadcaster
 
     arm_controller:
       type: joint_trajectory_controller/JointTrajectoryController
@@ -22,7 +22,7 @@ arm_controller:
       - arm_link3_joint
       - arm_link4_joint
       - arm_link5_joint
-      - arm_link6_joint       
+      - arm_link6_joint
     command_interfaces:
       - position
       - velocity
@@ -38,43 +38,6 @@ arm_controller:
       stopped_velocity_tolerance: 0.01
       goal_time: 0.05
     publish_rate: 20.0
-#    gains:
-#      arm_link1_joint:
-#        p: 0.5
-#        i: 0.0
-#        d: 0.0
-#        i_clamp: 0.0
-#        ff_velocity_scale: 1.0
-#      arm_link2_joint:
-#        p: 0.5
-#        i: 0.0
-#        d: 0.0
-#        i_clamp: 0.0
-#        ff_velocity_scale: 1.0
-#      arm_link3_joint:
-#        p: 0.5
-#        i: 0.0
-#        d: 0.0
-#        i_clamp: 0.0
-#        ff_velocity_scale: 1.0
-#      arm_link4_joint:
-#        p: 0.5
-#        i: 0.0
-#        d: 0.0
-#        i_clamp: 0.0
-#        ff_velocity_scale: 1.0
-#      arm_link5_joint:
-#        p: 0.5
-#        i: 0.0
-#        d: 0.0
-#        i_clamp: 0.0
-#        ff_velocity_scale: 1.0
-#      arm_link6_joint:
-#        p: 0.5
-#        i: 0.0
-#        d: 0.0
-#        i_clamp: 0.0
-#        ff_velocity_scale: 1.0 
 
 
 flipper_controller:
@@ -103,7 +66,6 @@ chain_controller:
     left_wheel_radius_multiplier: 1.0
     right_wheel_radius_multiplier: 1.0
 
-    #publish_rate: 50.0
     odom_frame_id: odom
     base_frame_id: body_link
     pose_covariance_diagonal : [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
@@ -113,12 +75,14 @@ chain_controller:
     enable_odom_tf: false
 
     cmd_vel_timeout: 0.5
-    #publish_limited_velocity: true
+    # Jazzy: use_stamped_vel must be true (Twist -> TwistStamped)
+    # For Humble compatibility, set to false
     use_stamped_vel: false
-    #velocity_rolling_window_size: 10
 
     # Velocity and acceleration limits
-    # Whenever a min_* is unspecified, default to -max_*
+    # Jazzy note: has_velocity_limits etc. are deprecated in Jazzy.
+    # On Jazzy, just set the limit values (or use NaN to disable).
+    # On Humble, keep the has_* parameters.
     linear.x.has_velocity_limits: true
     linear.x.has_acceleration_limits: true
     linear.x.has_jerk_limits: false

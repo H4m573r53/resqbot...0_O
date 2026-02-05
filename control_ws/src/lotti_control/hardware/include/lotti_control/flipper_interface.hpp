@@ -1,3 +1,5 @@
+// Copyright 2025 ResQ Bots -- Unitree GO motor flipper integration
+
 #ifndef FLIPPER_INTERFACE__FLIPPER_INTERFACE_HPP_
 #define FLIPPER_INTERFACE__FLIPPER_INTERFACE_HPP_
 
@@ -20,53 +22,43 @@
 #include "rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
-#include "lotti_control/serial_comms.hpp"
+#include "lotti_control/unitree_motor_comms.hpp"
 
 using hardware_interface::return_type;
 
-namespace flipper_interface{
-  
-  using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
+namespace flipper_interface {
 
-  class HARDWARE_INTERFACE_PUBLIC FlipperInterface : public hardware_interface::SystemInterface {
-    
-    public:
-      CallbackReturn on_init(const hardware_interface::HardwareInfo & info) override;
+using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
 
-      std::vector<hardware_interface::StateInterface> export_state_interfaces() override;
-      std::vector<hardware_interface::CommandInterface> export_command_interfaces() override;
+class HARDWARE_INTERFACE_PUBLIC FlipperInterface : public hardware_interface::SystemInterface {
 
-      hardware_interface::CallbackReturn on_configure(const rclcpp_lifecycle::State & previous_state) override;
-      hardware_interface::CallbackReturn on_cleanup(const rclcpp_lifecycle::State & previous_state) override;
+public:
+  CallbackReturn on_init(const hardware_interface::HardwareInfo & info) override;
 
-      hardware_interface::CallbackReturn on_activate(const rclcpp_lifecycle::State & previous_state) override;    
-      hardware_interface::CallbackReturn on_deactivate(const rclcpp_lifecycle::State & previous_state) override;
+  std::vector<hardware_interface::StateInterface> export_state_interfaces() override;
+  std::vector<hardware_interface::CommandInterface> export_command_interfaces() override;
 
-      return_type read(const rclcpp::Time & time, const rclcpp::Duration & period) override;
-      return_type write(const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) override;
-    
-    protected:
-      /// The size of this vector is (standard_interfaces_.size() x nr_joints)
-      std::vector<double> joint_velocities_command_;
-      std::vector<double> joint_positions_;
+  hardware_interface::CallbackReturn on_configure(const rclcpp_lifecycle::State & previous_state) override;
+  hardware_interface::CallbackReturn on_cleanup(const rclcpp_lifecycle::State & previous_state) override;
 
-      std::string device_ = "";
+  hardware_interface::CallbackReturn on_activate(const rclcpp_lifecycle::State & previous_state) override;
+  hardware_interface::CallbackReturn on_deactivate(const rclcpp_lifecycle::State & previous_state) override;
 
-      float fr_cmd_ = 0;
-      float fl_cmd_ = 0;
-      float rr_cmd_ = 0;
-      float rl_cmd_ = 0;
+  return_type read(const rclcpp::Time & time, const rclcpp::Duration & period) override;
+  return_type write(const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
-      float fr_state_ = 0;
-      float fl_state_ = 0;
-      float rr_state_ = 0;
-      float rl_state_ = 0;
+protected:
+  std::vector<double> joint_velocities_command_;
+  std::vector<double> joint_positions_;
 
-      std::unordered_map<std::string, std::vector<std::string>> joint_interfaces = {
-        {"position", {}}, {"velocity", {}}};
+  std::string device_ = "";
 
-      //SerialComms flipper_comms_;
-  };
+  std::unordered_map<std::string, std::vector<std::string>> joint_interfaces = {
+    {"position", {}}, {"velocity", {}}};
+
+  unitree_motor::UnitreeMotorBus motor_bus_;
+};
+
 }  // namespace flipper_interface
 
 #endif  // FLIPPER_INTERFACE__FLIPPER_INTERFACE_HPP_

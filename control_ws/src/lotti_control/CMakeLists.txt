@@ -64,7 +64,9 @@ ament_target_dependencies(
   ${HW_IF_INCLUDE_DEPENDS}
 #  ${CONTROLLER_INCLUDE_DEPENDS}
 )
-target_link_libraries(lotti_control PUBLIC serial)
+# TODO: When Unitree Motor SDK is installed, link it here:
+# target_link_libraries(lotti_control PUBLIC unitree_motor_sdk)
+# For now, no external serial library needed (stub mode uses simulation)
 
 # Export hardware plugins
 pluginlib_export_plugin_description_file(hardware_interface lotti_control.xml)

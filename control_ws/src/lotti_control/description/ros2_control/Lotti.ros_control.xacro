@@ -1,18 +1,18 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" >
 
-    <!-- Arduino device IDs
-        /dev/serial/by-id/
-        UNO1 usb-Arduino__www.arduino.cc__0043_8503331313735151A0F0-if00
-        UNO2 usb-Arduino__www.arduino.cc__0043_85033313137351919182-if00
-        UNO3 usb-Arduino__www.arduino.cc__0043_03536383236351E0A111-if00
-        UNO4 usb-Arduino__www.arduino.cc__0043_035363832363516043D2-if00
-        Mega1 usb-Arduino__www.arduino.cc__0042_950353139353515082C1-if00 -->
+    <!-- Unitree GO-M8010-6 Motor Bus Configuration
+         Drive motors:   2x GO motors on RS-485 bus via USB adapter
+         Flipper motors: 4x GO motors on separate RS-485 bus
+         Arm motors:     6x servos via Arduino Mega (unchanged)
+
+         IMPORTANT: Update the device paths below to match your USB-to-RS485 adapters!
+         Use: ls /dev/serial/by-id/ or ls /dev/ttyUSB* to find your devices -->
 
     <ros2_control name="LottiArm" type="system">
         <hardware>
-            <plugin>arm_interface/ArmInterface</plugin>  
-            <param name="device">/dev/serial/by-id/usb-Arduino__www.arduino.cc__0042_950353139353515082C1-if00</param>  
+            <plugin>arm_interface/ArmInterface</plugin>
+            <param name="device">/dev/serial/by-id/usb-Arduino__www.arduino.cc__0042_950353139353515082C1-if00</param>
         </hardware>
 
         <joint name="arm_link1_joint">
@@ -71,13 +71,15 @@
     </ros2_control>
 
 
-
+    <!-- Flipper motors: 4x Unitree GO-M8010-6 on RS-485 bus
+         Motor IDs: 0=FR, 1=FL, 2=RR, 3=RL
+         Update device path to your USB-to-RS485 adapter! -->
     <ros2_control name="LottiFlipper" type="system" rw_rate="20">
         <hardware>
             <plugin>flipper_interface/FlipperInterface</plugin>
-            <param name="device">/dev/serial/by-id/usb-Arduino__www.arduino.cc__0043_8503331313735151A0F0-if00</param>
+            <param name="device">/dev/ttyUSB1</param>
         </hardware>
-        
+
         <joint name="flipper_fr_joint">
             <command_interface name="velocity"/>
             <state_interface name="position"/>
@@ -100,12 +102,15 @@
     </ros2_control>
 
 
-    
-     <ros2_control name="LottiChains" type="system">
+    <!-- Chain drive: 2x Unitree GO-M8010-6 on RS-485 bus
+         Motor IDs: 0=left chain, 1=right chain
+         Update device path to your USB-to-RS485 adapter! -->
+    <ros2_control name="LottiChains" type="system">
         <hardware>
             <plugin>diffdrive_lotti/DiffDriveLotti</plugin>
             <param name="left_wheel_name">left_chain_joint</param>
             <param name="right_wheel_name">right_chain_joint</param>
+            <param name="device">/dev/ttyUSB0</param>
         </hardware>
         <joint name="left_chain_joint">
             <command_interface name="velocity"/>
